@@ -117,6 +117,27 @@ export const andhraPradeshCatalogue = {
       dataStatus: 'VERIFIED',
       source: 'Government of India, Lok Sabha Unstarred Question No. 1554, Annexure-I, “District-wise details of Agricultural Produce Market Committee (APMC) mandis integrated with e-NAM platform” (position as of 30 November 2025): https://sansad.in/getFile/loksabhaquestions/annex/186/AU1554_MWHaXT.pdf?source=pqals',
     })),
+    ...[
+      ['alluri-sitharama-raju', 'Alluri Sitharama Raju'],
+      ['kakinada', 'Kakinada'],
+      ['krishna', 'Krishna'],
+      ['markapuram', 'Markapuram'],
+      ['nandyal', 'Nandyal'],
+      ['parvathipuram-manyam', 'Parvathipuram Manyam'],
+      ['polavaram', 'Polavaram'],
+      ['prakasam', 'Prakasam'],
+      ['visakhapatnam', 'Visakhapatnam'],
+      ['west-godavari', 'West Godavari'],
+    ].map(([districtId, districtName]) => ({
+      id: `demo-${districtId}-market`,
+      name: `DEMO sample for ${districtName} (not a real mandi)`,
+      countryId: 'india',
+      stateId: 'andhra-pradesh',
+      stateName: 'Andhra Pradesh',
+      districtId,
+      dataStatus: 'DEMO',
+      source: 'AgriPrice AI synthetic prototype fixture; not a real market source',
+    })),
   ],
 }
 

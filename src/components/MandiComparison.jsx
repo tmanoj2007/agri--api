@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowsLeftRight, Storefront, WarningCircle } from '@phosphor-icons/react'
 import { getMandiComparisonData } from '../data/marketPriceService.js'
+import { calculateGrossRevenue, calculateNetReturn } from '../data/priceCalculations.js'
 import './MandiComparison.css'
 
 const EMPTY_ITEMS = []
@@ -30,17 +31,16 @@ function dateLabel(date) {
   })
 }
 
-function calculateNetReturn(item, costs, quantity, quantityUnit) {
+function calculateMarketReturn(item, costs, quantity, quantityUnit) {
   const costValues = costFields.map(({ key }) => costs[item.market.id]?.[key])
   const costsAreComplete = costValues.every((value) => (
     value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0
   ))
-  if (!costsAreComplete || !Number.isFinite(quantity) || quantity <= 0) return null
-
-  const quantityInQuintals = quantityUnit === 'kg' ? quantity / 100 : quantity
-  const saleValue = item.record.modalPrice * quantityInQuintals
-  const totalSellingCosts = costValues.reduce((total, value) => total + Number(value), 0)
-  return saleValue - totalSellingCosts
+  const grossRevenue = calculateGrossRevenue(item.record.modalPrice, quantity, quantityUnit)
+  const netReturn = costsAreComplete
+    ? calculateNetReturn(grossRevenue, costValues.map(Number))
+    : null
+  return { grossRevenue, netReturn }
 }
 
 function MarketCostInputs({ marketId, costs, onChange }) {
@@ -137,16 +137,17 @@ function MandiComparison({
     return () => { active = false }
   }, [cropId, countryId, stateId, districtId, marketId, dataStatus, requestKey])
 
-  const netReturns = useMemo(() => comparisonItems.map((item) => ({
+  const marketReturns = useMemo(() => comparisonItems.map((item) => ({
     marketId: item.market.id,
-    value: calculateNetReturn(item, costs, quantity, quantityUnit),
+    ...calculateMarketReturn(item, costs, quantity, quantityUnit),
   })), [comparisonItems, costs, quantity, quantityUnit])
-  const allCostsValid = netReturns.length >= 2 && netReturns.every(({ value }) => value !== null)
+  const allCostsValid = marketReturns.length >= 2 && marketReturns.every(({ netReturn }) => netReturn !== null)
   const highestReturn = allCostsValid
-    ? Math.max(...netReturns.map(({ value }) => value))
+    ? Math.max(...marketReturns.map(({ netReturn }) => netReturn))
     : null
   const comparisonDate = comparisonItems[0]?.record.date
   const statusLabel = dataStatus === 'DEMO' ? 'DEMO comparison only' : 'Verified data comparison'
+  const selectedMarketPrice = comparisonItems.find(({ market }) => market.id === marketId)?.record.modalPrice
 
   function updateCost(marketId, key, value) {
     setCostState((current) => {
@@ -184,7 +185,7 @@ function MandiComparison({
 
       {dataStatus === 'DEMO' && (
         <p className="mandi-demo-warning" role="note">
-          DEMO DATA. These synthetic values are for testing only, not actual market prices, and not verified AGMARKNET or e-NAM data.
+          DEMO DATA — NOT ACTUAL MARKET PRICES. These synthetic values are for testing only and are not verified AGMARKNET or e-NAM data.
         </p>
       )}
 
@@ -239,30 +240,37 @@ function MandiComparison({
                   <th scope="col">Market</th>
                   <th scope="col">Location</th>
                   <th scope="col">Modal price</th>
+                  <th scope="col">Price difference vs selected</th>
                   <th scope="col">Min / max</th>
                   <th scope="col">Price date</th>
                   <th scope="col">Source and status</th>
                   <th scope="col">Selling costs</th>
-                  <th scope="col">Net return</th>
+                  <th scope="col">Gross revenue / net return</th>
                 </tr>
               </thead>
               <tbody>
                 {comparisonItems.map((item) => {
-                  const netReturn = netReturns.find(({ marketId }) => marketId === item.market.id)?.value
+                  const { grossRevenue, netReturn } = marketReturns.find(({ marketId }) => marketId === item.market.id)
                   const isHighest = allCostsValid && netReturn === highestReturn
+                  const priceDifference = item.record.modalPrice - selectedMarketPrice
                   return (
                     <tr className={isHighest ? 'is-highest' : ''} key={item.market.id}>
                       <th scope="row">
                         {item.market.name}
-                        {item.market.dataStatus === 'DEMO' && <span className="mandi-row-status">DEMO</span>}
+                        <span className="mandi-row-status">
+                          {item.market.dataStatus === 'DEMO' ? 'DEMO option, not a real mandi' : 'VERIFIED market listing'}
+                        </span>
                       </th>
                       <td>{item.record.districtName}, {item.record.stateName}</td>
                       <td>{formatCurrency(item.record.modalPrice)} / quintal</td>
+                      <td>{item.market.id === marketId ? 'Selected market' : `${priceDifference >= 0 ? '+' : '−'}${formatCurrency(Math.abs(priceDifference))} / quintal`}</td>
                       <td>{formatCurrency(item.record.minimumPrice)} / {formatCurrency(item.record.maximumPrice)}</td>
                       <td>{dateLabel(item.record.date)}</td>
                       <td>{item.record.source}<span className="mandi-row-status">{item.record.dataStatus}</span></td>
                       <td><MarketCostInputs marketId={item.market.id} costs={costs} onChange={updateCost} /></td>
                       <td>
+                        {formatCurrency(grossRevenue)} gross
+                        <br />
                         {netReturn === null ? 'Enter all costs' : formatCurrency(netReturn)}
                         {isHighest && <span className="mandi-best-return">Highest net return</span>}
                       </td>
@@ -275,19 +283,24 @@ function MandiComparison({
 
           <div className="mandi-comparison-cards">
             {comparisonItems.map((item) => {
-              const netReturn = netReturns.find(({ marketId }) => marketId === item.market.id)?.value
+              const { grossRevenue, netReturn } = marketReturns.find(({ marketId }) => marketId === item.market.id)
               const isHighest = allCostsValid && netReturn === highestReturn
+              const priceDifference = item.record.modalPrice - selectedMarketPrice
               return (
                 <article className={`mandi-market-card${isHighest ? ' is-highest' : ''}`} key={item.market.id}>
                   <div className="mandi-market-card-heading">
                     <div>
                       <p className="caption-2">{item.record.districtName}, {item.record.stateName}</p>
                       <h4 className="title-3">{item.market.name}</h4>
+                      <p className="mandi-listing-status">
+                        {item.market.dataStatus === 'DEMO' ? 'DEMO option, not a real mandi' : 'VERIFIED market listing'}
+                      </p>
                     </div>
                     <span className={`mandi-status-badge${item.record.dataStatus === 'DEMO' ? ' is-demo' : ''}`}>{item.record.dataStatus}</span>
                   </div>
                   <dl className="mandi-market-prices">
                     <div><dt>Modal price</dt><dd>{formatCurrency(item.record.modalPrice)} / quintal</dd></div>
+                    <div><dt>Price difference</dt><dd>{item.market.id === marketId ? 'Selected market' : `${priceDifference >= 0 ? '+' : '−'}${formatCurrency(Math.abs(priceDifference))} / quintal`}</dd></div>
                     <div><dt>Minimum</dt><dd>{formatCurrency(item.record.minimumPrice)}</dd></div>
                     <div><dt>Maximum</dt><dd>{formatCurrency(item.record.maximumPrice)}</dd></div>
                     <div><dt>Price date</dt><dd>{dateLabel(item.record.date)}</dd></div>
@@ -295,7 +308,9 @@ function MandiComparison({
                   </dl>
                   <MarketCostInputs marketId={item.market.id} costs={costs} onChange={updateCost} />
                   <div className="mandi-net-return">
-                    <span>Estimated net return for {quantity} {quantityUnit}</span>
+                    <span>Gross revenue for {quantity} {quantityUnit}</span>
+                    <strong>{formatCurrency(grossRevenue)}</strong>
+                    <span>Estimated net return after entered costs</span>
                     <strong>{netReturn === null ? 'Enter all costs' : formatCurrency(netReturn)}</strong>
                     {isHighest && <span className="mandi-best-return">Highest comparable net return</span>}
                   </div>
@@ -305,7 +320,7 @@ function MandiComparison({
           </div>
 
           <p className="mandi-calculation-note">
-            Sale value uses the modal price per quintal. Kilograms are converted at 100 kg per quintal. Net return subtracts the costs you enter. It does not include any unentered costs.
+            Gross revenue = modal price per quintal × quantity in quintals. Kilograms are converted at 100 kg per quintal. Net return = gross revenue − transportation, loading, unloading, and commission costs you enter. Unentered expenses are not included.
           </p>
         </>
       )}

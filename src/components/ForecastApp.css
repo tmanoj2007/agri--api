@@ -1,4 +1,5 @@
 .forecast-app {
+  box-sizing: border-box;
   width: 100%;
   max-width: 100%;
   overflow-x: clip;
@@ -526,13 +527,35 @@
 .forecast-latest-price strong { color: #166534; font-size: 24px; line-height: 32px; }
 .forecast-latest-price strong span { color: #4B5563; font-size: 14px; line-height: 20px; font-weight: 500; }
 
+.forecast-demo-estimate {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #DCFCE7;
+  border-radius: 12px;
+  background: #F0FDF4;
+}
+
+.forecast-demo-estimate h3 { margin: 0; color: #166534; }
+.forecast-demo-estimate dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.forecast-demo-estimate dl div { min-width: 0; }
+.forecast-demo-estimate dt { color: #4B5563; font-size: 12px; line-height: 16px; }
+.forecast-demo-estimate dd { margin: 4px 0 0; color: #1F2937; font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.forecast-demo-estimate dl div:last-child { grid-column: 1 / -1; }
+.forecast-demo-estimate p { margin: 0; color: #4B5563; font-size: 12px; line-height: 16px; }
+
 .historical-demo-warning {
   margin: 16px 0;
   padding: 12px;
-  border: 1px solid #FACC15;
+  border: 1px solid #86EFAC;
   border-radius: 8px;
-  background: #FFFBEB;
-  color: #713F12;
+  background: #F0FDF4;
+  color: #166534;
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
@@ -690,6 +713,8 @@
   .forecast-location-fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .forecast-quantity-controls { grid-template-columns: minmax(0, 1fr) 132px; }
   .historical-sample-range { grid-template-columns: minmax(0, 1fr); }
+  .forecast-demo-estimate dl { grid-template-columns: minmax(0, 1fr); }
+  .forecast-demo-estimate dl div:last-child { grid-column: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

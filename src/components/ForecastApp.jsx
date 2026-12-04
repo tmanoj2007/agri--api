@@ -15,6 +15,7 @@ import MandiComparison from './MandiComparison.jsx'
 import { cropCatalog, getCropById } from '../data/crops.js'
 import { getHistoricalMarketPrices, getMarketsForDistrict } from '../data/marketPriceService.js'
 import { getCountryById, getDistrictById, getStateById, pilotLocation } from '../data/locations.js'
+import { calculateDemoEstimate } from '../data/priceCalculations.js'
 import './ForecastApp.css'
 
 const MINIMUM_LOADING_FEEDBACK_MS = 250
@@ -113,6 +114,7 @@ function ForecastApp({ onBack }) {
   const [priceRecords, setPriceRecords] = useState([])
   const [resultMessage, setResultMessage] = useState('')
   const [resultMarketStatus, setResultMarketStatus] = useState('')
+  const [resultDataStatus, setResultDataStatus] = useState('')
   const [submittedRequest, setSubmittedRequest] = useState(null)
   const marketRequestId = useRef(0)
 
@@ -123,7 +125,9 @@ function ForecastApp({ onBack }) {
   const districtOptions = optionsFrom(state?.districts ?? [])
   const marketOptions = markets.map((market) => ({
     value: market.id,
-    label: `${market.name} · ${market.dataStatus}`,
+    label: market.dataStatus === 'DEMO'
+      ? `${market.name} · DEMO synthetic test option`
+      : `${market.name} · VERIFIED market listing`,
   }))
   const selectedMarket = marketOptions.find((market) => market.value === marketId)
   const selectedMarketRecord = markets.find((market) => market.id === marketId)
@@ -162,6 +166,9 @@ function ForecastApp({ onBack }) {
   const datasetDateRange = priceRecords.length > 0
     ? `${formatDatasetDate(priceRecords[0].date)} to ${formatDatasetDate(priceRecords.at(-1).date)}`
     : 'Unavailable'
+  const demoEstimate = resultDataStatus === 'DEMO' && submittedRequest
+    ? calculateDemoEstimate(priceRecords, submittedRequest.quantity, submittedRequest.unit)
+    : null
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -195,6 +202,7 @@ function ForecastApp({ onBack }) {
     setLookupError('')
     setResultMessage('')
     setResultMarketStatus('')
+    setResultDataStatus('')
     setPriceRecords([])
     const request = {
       cropId,
@@ -212,7 +220,8 @@ function ForecastApp({ onBack }) {
       const historicalData = await getHistoricalMarketPrices(request)
       setPriceRecords(historicalData.records)
       setResultMessage(historicalData.message)
-      setResultMarketStatus(historicalData.dataStatus)
+      setResultMarketStatus(historicalData.marketStatus)
+      setResultDataStatus(historicalData.dataStatus ?? '')
       setResultState(historicalData.status)
     } catch (error) {
       setLookupError(error instanceof Error ? error.message : 'An unexpected data lookup error occurred.')
@@ -264,6 +273,7 @@ function ForecastApp({ onBack }) {
                   setPriceRecords([])
                   setResultMessage('')
                   setResultMarketStatus('')
+                  setResultDataStatus('')
                 }}
                 placeholder="Search crops"
                 emptyMessage="No matching crops"
@@ -283,6 +293,7 @@ function ForecastApp({ onBack }) {
                     setResultState('idle')
                     setResultMessage('')
                     setResultMarketStatus('')
+                    setResultDataStatus('')
                   }}
                   placeholder="Search districts"
                   disabled={!stateId}
@@ -299,6 +310,7 @@ function ForecastApp({ onBack }) {
                     setResultState('idle')
                     setResultMessage('')
                     setResultMarketStatus('')
+                    setResultDataStatus('')
                   }}
                   placeholder={marketsState === 'loading'
                     ? 'Loading markets…'
@@ -327,7 +339,12 @@ function ForecastApp({ onBack }) {
               )}
               {selectedMarketRecord?.dataStatus === 'DEMO' && (
                 <p className="forecast-market-note forecast-market-demo" role="status">
-                  DEMO ONLY. This is a test option, not a real mandi, and it has no verified market prices.
+                  DEMO ONLY. This is a test option, not a real mandi. Synthetic sample records are available for the crop catalogue and are not actual prices.
+                </p>
+              )}
+              {selectedMarketRecord?.dataStatus === 'VERIFIED' && (
+                <p className="forecast-market-note" role="note">
+                  VERIFIED identifies the market listing and its source, not price data. Any synthetic demonstration records are labelled DEMO separately.
                 </p>
               )}
             </div>
@@ -351,6 +368,7 @@ function ForecastApp({ onBack }) {
                     setResultState('idle')
                     setResultMessage('')
                     setResultMarketStatus('')
+                    setResultDataStatus('')
                   }}
                 />
                 <label className="sr-only" htmlFor="forecast-quantity-unit">Quantity unit</label>
@@ -362,6 +380,7 @@ function ForecastApp({ onBack }) {
                     setResultState('idle')
                     setResultMessage('')
                     setResultMarketStatus('')
+                    setResultDataStatus('')
                   }}
                 >
                   {quantityUnits.map((unit) => <option key={unit.value} value={unit.value}>{unit.label}</option>)}
@@ -382,7 +401,7 @@ function ForecastApp({ onBack }) {
               <section className={`forecast-inline-result forecast-inline-result-${resultState}`} role={resultState === 'error' ? 'alert' : 'status'} aria-live="polite">
                 <h3 className="title-3">
                   {resultState === 'ready'
-                    ? resultMarketStatus === 'DEMO' ? 'DEMO historical data found' : 'Historical market data found'
+                    ? resultDataStatus === 'DEMO' ? 'DEMO historical data found' : 'Historical market data found'
                     : resultState === 'unavailable'
                       ? 'Historical data unavailable'
                       : 'Forecast lookup failed'}
@@ -455,7 +474,7 @@ function ForecastApp({ onBack }) {
                   <WarningCircle size={22} weight="duotone" aria-hidden="true" />
                   <div>
                     <h3 className="title-3">
-                      {resultMarketStatus === 'DEMO' ? 'DEMO historical data unavailable' : 'Historical market data unavailable'}
+                      {resultDataStatus === 'DEMO' ? 'DEMO historical data unavailable' : 'Historical market data unavailable'}
                     </h3>
                     <p className="body-6">{resultMessage}</p>
                   </div>
@@ -464,7 +483,10 @@ function ForecastApp({ onBack }) {
                   <div><dt>Quantity</dt><dd>{quantity} {quantityUnit}</dd></div>
                   <div><dt>Market price</dt><dd>Unavailable</dd></div>
                   <div><dt>Latest record date</dt><dd>Unavailable</dd></div>
-                  <div><dt>Source</dt><dd>{resultMarketStatus === 'DEMO' ? 'No matching DEMO dataset' : 'No verified source connected'}</dd></div>
+                  <div><dt>Market listing status</dt><dd>{resultMarketStatus === 'DEMO' ? 'DEMO option · not a real mandi' : 'VERIFIED listing'}</dd></div>
+                  <div><dt>Market listing source</dt><dd>{selectedMarketRecord?.source ?? 'Unavailable'}</dd></div>
+                  <div><dt>Price data status</dt><dd>{resultDataStatus || 'Unavailable'}</dd></div>
+                  <div><dt>Historical price source</dt><dd>{resultDataStatus === 'DEMO' ? 'Synthetic prototype fixture' : resultMarketStatus === 'DEMO' ? 'No matching DEMO records' : 'No verified historical price records configured'}</dd></div>
                   <div><dt>Dataset date range</dt><dd>Unavailable</dd></div>
                 </dl>
                 <p className="forecast-history-heading"><Clock size={17} aria-hidden="true" /> Historical prices</p>
@@ -498,9 +520,9 @@ function ForecastApp({ onBack }) {
                   </div>
                 </div>
                 {latestRecord && (
-                  <div className={`forecast-latest-price${resultMarketStatus === 'DEMO' ? ' forecast-latest-price-demo' : ''}`}>
+                  <div className={`forecast-latest-price${resultDataStatus === 'DEMO' ? ' forecast-latest-price-demo' : ''}`}>
                     <p className="caption-2">
-                      {resultMarketStatus === 'DEMO' ? 'Latest DEMO sample modal price · not verified' : 'Latest recorded modal price'}
+                      {resultDataStatus === 'DEMO' ? 'Latest DEMO sample modal price · not verified' : 'Latest recorded modal price'}
                     </p>
                     <strong>{formatPrice(latestRecord.modalPrice)} <span>/ quintal</span></strong>
                   </div>
@@ -509,19 +531,39 @@ function ForecastApp({ onBack }) {
                   <div><dt>Quantity</dt><dd>{quantity} {quantityUnit}</dd></div>
                   <div><dt>Market</dt><dd>{selectedMarket?.label ?? 'Selected district markets'}</dd></div>
                   <div><dt>Latest record date</dt><dd>{latestRecord ? formatDatasetDate(latestRecord.date) : 'Unavailable'}</dd></div>
-                  <div><dt>Data status</dt><dd>{resultMarketStatus === 'DEMO' ? 'DEMO only · not verified' : 'Verified'}</dd></div>
-                  <div><dt>Source</dt><dd>{latestRecord?.source ?? 'Unavailable'}</dd></div>
+                  <div><dt>Market listing status</dt><dd>{resultMarketStatus === 'DEMO' ? 'DEMO option · not a real mandi' : 'VERIFIED listing'}</dd></div>
+                  <div><dt>Price data status</dt><dd>{resultDataStatus === 'DEMO' ? 'DEMO only · not verified' : 'VERIFIED prices'}</dd></div>
+                  <div><dt>Market listing source</dt><dd>{selectedMarketRecord?.source ?? 'Unavailable'}</dd></div>
+                  <div><dt>Price data source</dt><dd>{latestRecord?.source ?? 'Unavailable'}</dd></div>
                   <div><dt>Dataset date range</dt><dd>{datasetDateRange}</dd></div>
                 </dl>
-                {resultMarketStatus === 'DEMO' && (
+                {resultDataStatus === 'DEMO' && (
                   <div className="historical-demo-warning" role="note">
-                    DEMO DATA. These synthetic prototype values are for interface testing only. They are not actual market prices and are not verified AGMARKNET or e-NAM data.
+                    DEMO DATA — NOT ACTUAL MARKET PRICES. These synthetic prototype values are for interface testing only and are not verified AGMARKNET or e-NAM data.
                   </div>
                 )}
-                <HistoricalPriceChart records={priceRecords} dataStatus={resultMarketStatus} />
+                <HistoricalPriceChart records={priceRecords} dataStatus={resultDataStatus} />
+                {demoEstimate && (
+                  <div className="forecast-demo-estimate">
+                    <h3 className="title-3">Transparent DEMO estimate</h3>
+                    <dl>
+                      <div><dt>Previous sample price</dt><dd>{formatPrice(demoEstimate.previousPrice)} / quintal</dd></div>
+                      <div><dt>Latest sample price</dt><dd>{formatPrice(demoEstimate.latestPrice)} / quintal</dd></div>
+                      <div><dt>Price trend</dt><dd>
+                        {demoEstimate.recentChange > 0 ? 'Upward' : demoEstimate.recentChange < 0 ? 'Downward' : 'Unchanged'}
+                        {' · '}{demoEstimate.recentChange >= 0 ? '+' : '−'}{formatPrice(Math.abs(demoEstimate.recentChange))} / quintal
+                      </dd></div>
+                      <div><dt>DEMO estimated price</dt><dd>{formatPrice(demoEstimate.estimatedPrice)} / quintal</dd></div>
+                      <div><dt>Estimated selling value for {submittedRequest.quantity} {submittedRequest.unit}</dt><dd>{formatPrice(demoEstimate.estimatedSellingValue)}</dd></div>
+                    </dl>
+                    <p>
+                      The estimate adds the latest change to the latest sample modal price. Selling value multiplies that estimate by quantity, converting kilograms at 100 kg per quintal. This is a transparent demonstration calculation, not an AI prediction or validated forecast.
+                    </p>
+                  </div>
+                )}
                 <div className="historical-sample-range" aria-label="Latest sample price range">
-                  <div><span>{resultMarketStatus === 'DEMO' ? 'Sample minimum' : 'Minimum price'}</span><strong>{formatPrice(latestRecord.minimumPrice)} / quintal</strong></div>
-                  <div><span>{resultMarketStatus === 'DEMO' ? 'Sample maximum' : 'Maximum price'}</span><strong>{formatPrice(latestRecord.maximumPrice)} / quintal</strong></div>
+                  <div><span>{resultDataStatus === 'DEMO' ? 'Sample minimum' : 'Minimum price'}</span><strong>{formatPrice(latestRecord.minimumPrice)} / quintal</strong></div>
+                  <div><span>{resultDataStatus === 'DEMO' ? 'Sample maximum' : 'Maximum price'}</span><strong>{formatPrice(latestRecord.maximumPrice)} / quintal</strong></div>
                 </div>
                 <p className="forecast-history-heading"><Clock size={17} aria-hidden="true" /> Historical price records</p>
                 <div className="forecast-history-list">
@@ -537,8 +579,8 @@ function ForecastApp({ onBack }) {
                 </div>
                 <div className="forecast-no-estimate">
                   <CheckCircle size={18} aria-hidden="true" />
-                  <p>{resultMarketStatus === 'DEMO'
-                    ? 'Synthetic DEMO history is shown above. No AI price estimate is available.'
+                  <p>{resultDataStatus === 'DEMO'
+                    ? 'The estimate above is derived only from synthetic DEMO records using the displayed calculation. No AI model is used.'
                     : 'Historical records are shown above. No AI price estimate is available.'}</p>
                 </div>
               </>
@@ -571,7 +613,7 @@ function ForecastApp({ onBack }) {
                 marketId={submittedRequest.marketId}
                 quantity={submittedRequest.quantity}
                 quantityUnit={submittedRequest.unit}
-                dataStatus={resultMarketStatus}
+                dataStatus={resultDataStatus || 'DEMO'}
               />
             )}
           </section>

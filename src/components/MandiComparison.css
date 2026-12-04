@@ -62,10 +62,10 @@
 .mandi-demo-warning {
   margin: 16px 0;
   padding: 12px;
-  border: 1px solid #FACC15;
+  border: 1px solid #86EFAC;
   border-radius: 8px;
-  background: #FFFBEB;
-  color: #713F12;
+  background: #F0FDF4;
+  color: #166534;
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
@@ -173,6 +173,7 @@
 .mandi-market-card-heading h4 { margin: 0; }
 .mandi-market-card-heading p { color: #6B7280; }
 .mandi-market-card-heading h4 { margin-top: 4px; color: #1F2937; overflow-wrap: anywhere; }
+.mandi-market-card-heading .mandi-listing-status { margin-top: 4px; color: #6B7280; font-size: 12px; line-height: 16px; }
 
 .mandi-market-prices {
   display: grid;

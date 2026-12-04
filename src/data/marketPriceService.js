@@ -16,13 +16,8 @@ export async function getMandiComparisonData({
   dataStatus,
 }) {
   const configuredMarkets = getConfiguredMarkets({ countryId, stateId, districtId })
-    .filter((market) => (
-      dataStatus === 'DEMO'
-        ? market.dataStatus === 'DEMO'
-        : market.dataStatus === 'VERIFIED'
-    ))
   if (!configuredMarkets.some((market) => market.id === marketId)) {
-    throw new Error('The selected market is not configured for this district and data status.')
+    throw new Error('The selected market is not configured for this district.')
   }
 
   const marketData = configuredMarkets.map((market) => {
@@ -96,9 +91,7 @@ export async function getHistoricalMarketPrices({
   if (!selectedMarket) {
     throw new Error('The selected market is not configured for this district. Choose a configured market and try again.')
   }
-  const verifiedMarket = selectedMarket.dataStatus === 'VERIFIED'
-
-  const matchingRecords = verifiedMarket
+  const verifiedRecords = selectedMarket.dataStatus === 'VERIFIED'
     ? verifiedMarketPriceRecords.filter((record) => (
       record.dataStatus === 'VERIFIED'
       && isCompleteMarketRecord(record)
@@ -108,32 +101,40 @@ export async function getHistoricalMarketPrices({
       && record.districtId === districtId
       && record.marketId === marketId
     ))
-    : demoHistoricalMarketPrices.filter((record) => (
+    : []
+  const demoRecords = demoHistoricalMarketPrices.filter((record) => (
       record.cropId === cropId
       && record.countryId === countryId
       && record.stateId === stateId
       && record.districtId === districtId
       && record.marketId === marketId
       && record.dataStatus === 'DEMO'
+      && record.unit === 'INR per quintal'
       && Number.isFinite(record.minimumPrice)
       && Number.isFinite(record.maximumPrice)
       && Number.isFinite(record.modalPrice)
+      && record.date
     ))
-  const records = matchingRecords.sort((a, b) => a.date.localeCompare(b.date))
+  const records = (verifiedRecords.length > 0 ? verifiedRecords : demoRecords)
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const dataStatus = records[0]?.dataStatus ?? null
+  const usingDemoFallback = dataStatus === 'DEMO' && selectedMarket.dataStatus === 'VERIFIED'
 
   return {
     status: records.length > 0 ? 'ready' : 'unavailable',
     records,
     marketStatus: selectedMarket.dataStatus,
-    dataStatus: selectedMarket.dataStatus,
+    dataStatus,
     quantity,
     unit,
     message: records.length > 0
-      ? verifiedMarket
+      ? dataStatus === 'VERIFIED'
         ? 'Verified historical market records are available.'
-        : 'Synthetic DEMO historical records are available for interface testing only.'
-      : verifiedMarket
-        ? 'Historical data unavailable: no verified market records are configured for this selection.'
+        : usingDemoFallback
+          ? 'DEMO DATA — NOT ACTUAL MARKET PRICES. No verified price history is configured for this selection; synthetic sample records are shown for demonstration only.'
+          : 'DEMO DATA — NOT ACTUAL MARKET PRICES. Synthetic sample records are shown for demonstration only.'
+      : selectedMarket.dataStatus === 'VERIFIED'
+        ? 'Historical data unavailable: no verified or matching DEMO records are configured for this selection.'
         : 'Historical data unavailable: no matching DEMO records are configured for this crop and market.',
   }
 }

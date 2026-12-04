@@ -14,6 +14,7 @@ import {
   getMarketsForDistrict,
 } from './src/data/marketPriceService.js'
 import { cropCatalog } from './src/data/crops.js'
+import { calculateDemoEstimate, calculateGrossRevenue, calculateNetReturn } from './src/data/priceCalculations.js'
 
 const location = {
   countryId: 'india',
@@ -34,11 +35,11 @@ test('all Andhra Pradesh districts have a separate market mapping', async () => 
     `${districtId}:${name.trim().toLocaleLowerCase()}`
   ))
   assert.equal(new Set(normalizedMarketKeys).size, normalizedMarketKeys.length)
-  assert.equal(marketCatalogue.length, 36)
+  assert.equal(marketCatalogue.length, 46)
   assert.equal(verifiedMarketDirectory.length, 35)
-  assert.equal(demoMarketDirectory.length, 1)
-  assert.equal(Object.values(districtMarketMapping).filter((marketIds) => marketIds.length > 0).length, 18)
-  assert.equal(Object.values(districtMarketMapping).filter((marketIds) => marketIds.length === 0).length, 10)
+  assert.equal(demoMarketDirectory.length, 11)
+  assert.equal(Object.values(districtMarketMapping).filter((marketIds) => marketIds.length > 0).length, 28)
+  assert.equal(Object.values(districtMarketMapping).filter((marketIds) => marketIds.length === 0).length, 0)
 
   for (const market of marketCatalogue) {
     assert.ok(state.districts.some(({ id }) => id === market.districtId))
@@ -94,6 +95,16 @@ test('all Andhra Pradesh districts have a separate market mapping', async () => 
       tirupati: ['verified-tirupati-mango-market-yard'],
       vizianagaram: ['verified-enam-vizianagaram-bobbili-apmc', 'verified-enam-vizianagaram-vizianagaram-apmc'],
       'ysr-kadapa': ['verified-enam-ysr-kadapa-kadapa'],
+      'alluri-sitharama-raju': ['demo-alluri-sitharama-raju-market'],
+      kakinada: ['demo-kakinada-market'],
+      krishna: ['demo-krishna-market'],
+      markapuram: ['demo-markapuram-market'],
+      nandyal: ['demo-nandyal-market'],
+      'parvathipuram-manyam': ['demo-parvathipuram-manyam-market'],
+      polavaram: ['demo-polavaram-market'],
+      prakasam: ['demo-prakasam-market'],
+      visakhapatnam: ['demo-visakhapatnam-market'],
+      'west-godavari': ['demo-west-godavari-market'],
     }
     assert.deepEqual(markets.map(({ id }) => id), expectedMarketIds[district.id] ?? [])
   }
@@ -126,7 +137,13 @@ test('Anakapalli exposes its DEMO fixture and separately sourced VERIFIED listin
 
 test('every configured market and crop returns only matching historical records', async () => {
   const configuredMarkets = marketCatalogue
-  assert.equal(demoHistoricalMarketPrices.length, 12)
+  assert.equal(demoHistoricalMarketPrices.length, configuredMarkets.length * cropCatalog.length * 4)
+  assert.equal(
+    demoHistoricalMarketPrices.filter((record) => (
+      record.marketId === demoMarketId && ['tomato', 'chilli', 'paddy'].includes(record.cropId)
+    )).length,
+    12,
+  )
   assert.deepEqual(
     demoMarketDirectory.map(({ id }) => id),
     configuredMarkets.filter(({ dataStatus }) => dataStatus === 'DEMO').map(({ id }) => id),
@@ -138,13 +155,13 @@ test('every configured market and crop returns only matching historical records'
   assert.ok(demoHistoricalMarketPrices.every((record) => {
     const market = configuredMarkets.find(({ id }) => id === record.marketId)
     return market
-      && market.dataStatus === 'DEMO'
-      && market.districtId === record.districtId
-      && market.stateId === record.stateId
-      && market.countryId === record.countryId
+    && market.districtId === record.districtId
+    && market.stateId === record.stateId
+    && market.countryId === record.countryId
+    && record.dataStatus === 'DEMO'
   }))
 
-  const cropIds = ['tomato', 'chilli', 'paddy']
+  const cropIds = cropCatalog.map(({ id }) => id)
   let retrievedRecordCount = 0
 
   for (const market of configuredMarkets) {
@@ -157,7 +174,7 @@ test('every configured market and crop returns only matching historical records'
         && record.districtId === market.districtId
         && record.marketId === market.id
       ))
-      assert.equal(fixtureRecords.length, market.dataStatus === 'DEMO' ? 4 : 0)
+      assert.equal(fixtureRecords.length, 4)
 
       const result = await getHistoricalMarketPrices({
         ...location,
@@ -169,7 +186,8 @@ test('every configured market and crop returns only matching historical records'
       })
 
       assert.equal(result.status, fixtureRecords.length > 0 ? 'ready' : 'unavailable')
-      assert.equal(result.dataStatus, market.dataStatus)
+      assert.equal(result.dataStatus, 'DEMO')
+      assert.equal(result.marketStatus, market.dataStatus)
       assert.deepEqual(
         result.records.map(({ marketId, districtId }) => ({ marketId, districtId })),
         fixtureRecords.map(({ marketId, districtId }) => ({ marketId, districtId })),
@@ -179,15 +197,15 @@ test('every configured market and crop returns only matching historical records'
     }
   }
 
-  assert.equal(retrievedRecordCount, demoHistoricalMarketPrices.length)
+  assert.equal(retrievedRecordCount, configuredMarkets.length * cropIds.length * 4)
 })
 
-test('a configured market without records returns an explicit unavailable result', async () => {
+test('a configured market with an unconfigured crop returns an explicit unavailable result', async () => {
   const result = await getHistoricalMarketPrices({
     ...location,
     districtId: 'anakapalli',
     marketId: demoMarketId,
-    cropId: 'maize',
+    cropId: 'crop-without-records',
     quantity: 6,
     unit: 'kg',
   })
@@ -197,7 +215,60 @@ test('a configured market without records returns an explicit unavailable result
   assert.match(result.message, /no matching DEMO records/)
 })
 
-test('verified market listings do not imply verified historical price records', async () => {
+test('Anakapalli Chilli history remains separate from VERIFIED market identity', async () => {
+  const anakapalliMarkets = await getMarketsForDistrict({
+    ...location,
+    districtId: 'anakapalli',
+  })
+  const demoMarket = anakapalliMarkets.find(({ dataStatus }) => dataStatus === 'DEMO')
+  const verifiedMarket = anakapalliMarkets.find(({ dataStatus }) => dataStatus === 'VERIFIED')
+  const demoResult = await getHistoricalMarketPrices({
+    ...location,
+    districtId: 'anakapalli',
+    marketId: demoMarket.id,
+    cropId: 'chilli',
+    quantity: 6,
+    unit: 'kg',
+  })
+  const verifiedResult = await getHistoricalMarketPrices({
+    ...location,
+    districtId: 'anakapalli',
+    marketId: verifiedMarket.id,
+    cropId: 'chilli',
+    quantity: 6,
+    unit: 'kg',
+  })
+
+  assert.equal(demoResult.status, 'ready')
+  assert.equal(demoResult.dataStatus, 'DEMO')
+  assert.deepEqual(demoResult.records.map(({ date }) => date), [
+    '2026-10-01',
+    '2026-10-08',
+    '2026-10-15',
+    '2026-10-22',
+  ])
+  assert.ok(demoResult.records.every((record) => (
+    record.marketId === 'demo-anakapalli-market'
+    && record.districtId === 'anakapalli'
+    && record.cropId === 'chilli'
+    && record.dataStatus === 'DEMO'
+    && record.unit === 'INR per quintal'
+    && record.source === 'AgriPrice AI synthetic prototype fixture'
+  )))
+  assert.match(demoResult.message, /DEMO DATA/)
+
+  assert.equal(verifiedResult.status, 'ready')
+  assert.equal(verifiedResult.marketStatus, 'VERIFIED')
+  assert.equal(verifiedResult.dataStatus, 'DEMO')
+  assert.ok(verifiedResult.records.every((record) => (
+    record.marketId === verifiedMarket.id
+    && record.dataStatus === 'DEMO'
+    && /not a market source/.test(record.source)
+  )))
+  assert.match(verifiedResult.message, /DEMO DATA — NOT ACTUAL MARKET PRICES/)
+})
+
+test('verified market listings show synthetic fallback only as DEMO data', async () => {
   for (const [districtId, marketId] of [
     ['guntur', 'verified-guntur-market-yard'],
     ['sri-potti-sriramulu-nellore', 'verified-podalakur-sub-market-yard'],
@@ -212,10 +283,11 @@ test('verified market listings do not imply verified historical price records', 
         unit: 'kg',
       })
 
-      assert.equal(result.status, 'unavailable')
-      assert.equal(result.dataStatus, 'VERIFIED')
-      assert.deepEqual(result.records, [])
-      assert.match(result.message, /no verified market records are configured/)
+      assert.equal(result.status, 'ready')
+      assert.equal(result.marketStatus, 'VERIFIED')
+      assert.equal(result.dataStatus, 'DEMO')
+      assert.ok(result.records.every((record) => record.dataStatus === 'DEMO'))
+      assert.match(result.message, /DEMO DATA — NOT ACTUAL MARKET PRICES/)
     }
   }
 })
@@ -251,14 +323,14 @@ test('Annamayya VERIFIED markets pass selection and return honest Tomato history
       unit: 'kg',
     })
 
-    assert.equal(result.status, 'unavailable', `${marketName} has no configured Tomato price history`)
-    assert.equal(result.dataStatus, 'VERIFIED')
-    assert.deepEqual(result.records, [])
-    assert.match(result.message, /no verified market records are configured/)
+    assert.equal(result.status, 'ready', `${marketName} has synthetic Tomato demo records`)
+    assert.equal(result.marketStatus, 'VERIFIED')
+    assert.equal(result.dataStatus, 'DEMO')
+    assert.ok(result.records.every((record) => record.marketId === marketId && record.dataStatus === 'DEMO'))
   }
 })
 
-test('all catalog crops retrieve records only where a matching dataset exists', async () => {
+test('all catalog crops retrieve separate DEMO records for every configured market', async () => {
   assert.equal(cropCatalog.length, 11)
 
   for (const crop of cropCatalog) {
@@ -271,11 +343,24 @@ test('all catalog crops retrieve records only where a matching dataset exists', 
         quantity: 6,
         unit: 'kg',
       })
-      const hasDemoHistory = market.id === demoMarketId
-        && ['tomato', 'chilli', 'paddy'].includes(crop.id)
-
-      assert.equal(result.status, hasDemoHistory ? 'ready' : 'unavailable')
-      assert.equal(result.records.length, hasDemoHistory ? 4 : 0)
+      assert.equal(result.status, 'ready')
+      assert.equal(result.dataStatus, 'DEMO')
+      assert.equal(result.marketStatus, market.dataStatus)
+      assert.equal(result.records.length, 4)
+      assert.deepEqual(result.records.map(({ date }) => date), [
+        '2026-10-01',
+        '2026-10-08',
+        '2026-10-15',
+        '2026-10-22',
+      ])
+      assert.ok(result.records.every((record) => (
+        record.cropId === crop.id
+        && record.districtId === market.districtId
+        && record.marketId === market.id
+        && record.unit === 'INR per quintal'
+        && record.dataStatus === 'DEMO'
+        && /synthetic prototype fixture/.test(record.source)
+      )))
     }
   }
 })
@@ -289,9 +374,14 @@ test('mandi comparison never invents alternatives or price records', async () =>
     dataStatus: 'DEMO',
   })
 
-  assert.equal(demoComparison.length, 1)
-  assert.equal(demoComparison[0].market.id, demoMarketId)
-  assert.equal(demoComparison[0].record.dataStatus, 'DEMO')
+  assert.equal(demoComparison.length, 2)
+  assert.deepEqual(demoComparison.map(({ record }) => record.dataStatus), ['DEMO', 'DEMO'])
+  assert.ok(demoComparison.some(({ market }) => market.id === demoMarketId))
+  assert.ok(demoComparison.every(({ market, record }) => (
+    record.marketId === market.id
+    && record.districtId === 'anakapalli'
+    && record.dataStatus === 'DEMO'
+  )))
 
   const verifiedComparison = await getMandiComparisonData({
     ...location,
@@ -304,11 +394,36 @@ test('mandi comparison never invents alternatives or price records', async () =>
   assert.deepEqual(verifiedComparison, [])
 })
 
-test('districts without configured markets remain unavailable and mismatched market IDs are rejected', async () => {
-  assert.deepEqual(
-    await getMarketsForDistrict({ ...location, districtId: 'krishna' }),
-    [],
-  )
+test('DEMO comparison resolves every configured district and market without mixing statuses', async () => {
+  for (const district of getStateById(location.countryId, location.stateId).districts) {
+    const markets = await getMarketsForDistrict({ ...location, districtId: district.id })
+
+    for (const crop of cropCatalog) {
+      const comparison = await getMandiComparisonData({
+        ...location,
+        districtId: district.id,
+        marketId: markets[0].id,
+        cropId: crop.id,
+        dataStatus: 'DEMO',
+      })
+
+      assert.equal(comparison.length, markets.length, `${crop.name} ${district.name}`)
+      assert.ok(comparison.every(({ market, record }) => (
+        market.districtId === district.id
+        && record.districtId === district.id
+        && record.cropId === crop.id
+        && record.marketId === market.id
+        && record.dataStatus === 'DEMO'
+        && record.date === '2026-10-22'
+      )))
+    }
+  }
+})
+
+test('districts without verified listings expose only an explicitly DEMO option', async () => {
+  const markets = await getMarketsForDistrict({ ...location, districtId: 'krishna' })
+  assert.deepEqual(markets.map(({ id, dataStatus }) => [id, dataStatus]), [['demo-krishna-market', 'DEMO']])
+  assert.match(markets[0].name, /not a real mandi/)
 
   await assert.rejects(
     getHistoricalMarketPrices({
@@ -321,4 +436,21 @@ test('districts without configured markets remain unavailable and mismatched mar
     }),
     /not configured for this district/,
   )
+})
+
+test('DEMO estimate, gross revenue, and net return use the displayed formulas', () => {
+  const records = demoHistoricalMarketPrices.filter((record) => (
+    record.cropId === 'tomato'
+    && record.marketId === demoMarketId
+  ))
+  const estimate = calculateDemoEstimate(records, 600, 'kg')
+
+  assert.equal(estimate.previousPrice, 2050)
+  assert.equal(estimate.latestPrice, 2340)
+  assert.equal(estimate.recentChange, 290)
+  assert.equal(estimate.estimatedPrice, 2630)
+  assert.equal(estimate.estimatedSellingValue, 15780)
+  assert.equal(calculateGrossRevenue(2500, 600, 'kg'), 15000)
+  assert.equal(calculateNetReturn(15000, [500, 100, 100, 300]), 14000)
+  assert.equal(calculateNetReturn(15000, [500, -1]), null)
 })

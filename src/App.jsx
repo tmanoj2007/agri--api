@@ -72,7 +72,9 @@ function App() {
   const selectedDistrictMarkets = getConfiguredMarkets({ countryId, stateId, districtId })
   const marketOptions = selectedDistrictMarkets.map((market) => ({
     value: market.id,
-    label: `${market.name} · ${market.dataStatus}`,
+    label: market.dataStatus === 'DEMO'
+      ? `${market.name} · DEMO synthetic test option`
+      : `${market.name} · VERIFIED market listing`,
   }))
   const selectedCrop = getCropById(cropId)
   const demoPreview = getDemoPreview(cropId)
@@ -297,7 +299,7 @@ function App() {
             <article className="benefit-card">
               <span className="benefit-icon"><TrendUp size={24} weight="bold" /></span>
               <h3 className="heading-5">Review sample price history</h3>
-              <p className="body-6">View four clearly labelled synthetic records for Tomato, Chilli, or Paddy in the Anakapalli DEMO selection.</p>
+              <p className="body-6">View four clearly labelled synthetic records for any catalogue crop and configured district market. DEMO values are not actual prices.</p>
             </article>
             <article className="benefit-card">
               <span className="benefit-icon"><Storefront size={24} weight="bold" /></span>
@@ -320,7 +322,7 @@ function App() {
             <h2 className="heading-2">Three steps to check available records</h2>
           </div>
           <div className="steps-grid">
-            {[['1', 'Choose your crop', 'Select from the catalogue of 11 crops. Historical DEMO records are available for Tomato, Chilli, and Paddy.'], ['2', 'Check market data', 'Select a district and configured market. Review its data status and whether price records are available.'], ['3', 'Try a cost calculation', 'Enter your own selling costs to calculate an illustrative net return when a price record is available.']].map(([number, title, text]) => (
+            {[['1', 'Choose your crop', 'Select from the catalogue of 11 crops. Synthetic DEMO records are available for every configured market option.'], ['2', 'Check market data', 'Select a district and market. Review the separate market listing status and price data status.'], ['3', 'Try a cost calculation', 'Enter your own selling costs to calculate an illustrative gross revenue and net return from the displayed sample price.']].map(([number, title, text]) => (
               <article className="step-card" key={number}>
                 <span className="step-number">{number}</span>
                 <h3 className="heading-5">{title}</h3>
@@ -334,7 +336,7 @@ function App() {
           <div className="coverage-copy">
             <p className="eyebrow-text">Built around local choices</p>
             <h2 className="heading-2">Designed for Andhra Pradesh farmers</h2>
-            <p className="body-3">The catalogue covers 28 Andhra Pradesh districts and 11 crops, with 35 source-backed VERIFIED market listings and one clearly labelled DEMO test option. Ten districts still have no configured market listing. Synthetic history is available only for Tomato, Chilli, and Paddy in the Anakapalli DEMO option; no verified price history is connected.</p>
+            <p className="body-3">The catalogue covers 28 Andhra Pradesh districts and 11 crops, with 35 source-backed VERIFIED market listings and 11 clearly labelled DEMO options. Ten districts have a DEMO-only selection rather than a sourced real market name. Synthetic history is available for all catalogue crops and configured options. No verified price history is connected.</p>
             <div className="language-row">
               <span>English demo interface</span>
             </div>
@@ -345,7 +347,7 @@ function App() {
               <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=700&q=82" alt="Paddy and green agricultural fields" />
             </div>
             <div className="coverage-item"><MapPin size={22} /><div><p className="title-3">Pilot region</p><p className="body-6">Andhra Pradesh. District and market data will be added after verification.</p></div></div>
-            <div className="coverage-item"><Leaf size={22} /><div><p className="title-3">Crops</p><p className="body-6">Tomato, Chilli, Paddy</p></div></div>
+            <div className="coverage-item"><Leaf size={22} /><div><p className="title-3">Crops</p><p className="body-6">11 catalogue crops</p></div></div>
           </div>
         </section>
 
@@ -371,7 +373,7 @@ function App() {
               ['Is this a guaranteed crop price?', 'No. The app does not generate an AI prediction or guarantee prices. Its historical DEMO records are synthetic and are not actual market prices.'],
               ['Where does the market data come from?', 'The Anakapalli price history is a synthetic prototype fixture. VERIFIED market listings cite official sources for their identity, but no verified price records are connected.'],
               ['Are prices updated live?', 'No. The app uses static prototype data and does not connect to a live AGMARKNET or e-NAM price feed.'],
-              ['Which crops have historical records?', 'Tomato, Chilli, and Paddy each have four synthetic history records for the Anakapalli DEMO selection. Eight other catalogue crops can be selected, but no history is configured for them.'],
+              ['Which crops have historical records?', 'All 11 catalogue crops have four synthetic DEMO records for each configured market option. They are illustrative only and are not actual market prices.'],
               ['Can I use it in Telugu or Hindi?', 'Not in this demo. The current interface is English only.'],
               ['Do I need to register?', 'No account or registration is required to use this local prototype.'],
               ['Does it include transport costs?', 'You can enter transportation and other selling costs yourself. The calculation uses only the costs you enter.'],
