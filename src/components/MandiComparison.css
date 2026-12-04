@@ -1,0 +1,246 @@
+.mandi-comparison {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #E5E7EB;
+}
+
+.mandi-comparison-header,
+.mandi-comparison-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mandi-comparison-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.mandi-comparison-heading { min-width: 0; }
+.mandi-comparison-heading h3,
+.mandi-comparison-heading p { margin: 0; }
+.mandi-comparison-heading p { margin-bottom: 2px; color: #6B7280; }
+.mandi-comparison-heading h3 { color: #1F2937; }
+
+.mandi-comparison-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #F0FDF4;
+  color: #166534;
+}
+
+.mandi-status-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #DCFCE7;
+  color: #166534;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.mandi-status-badge.is-demo {
+  background: #FEF3C7;
+  color: #854D0E;
+}
+
+.mandi-comparison-intro {
+  margin: 12px 0 16px;
+  color: #4B5563;
+  font-size: 14px;
+  line-height: 20px;
+  text-wrap: pretty;
+}
+
+.mandi-demo-warning {
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid #FACC15;
+  border-radius: 8px;
+  background: #FFFBEB;
+  color: #713F12;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.mandi-comparison-message,
+.mandi-comparison-loading {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid #DCFCE7;
+  border-radius: 8px;
+  background: #F0FDF4;
+  color: #166534;
+}
+
+.mandi-comparison-message svg { flex: none; }
+.mandi-comparison-message p { margin: 0; color: #4B5563; font-size: 14px; line-height: 20px; }
+.mandi-comparison-message.is-error { border-color: #FECACA; background: #FEF2F2; color: #991B1B; }
+
+.mandi-comparison-loading {
+  min-height: 76px;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.mandi-comparison-loading span {
+  width: 72%;
+  height: 12px;
+  border-radius: 8px;
+  background: #DCFCE7;
+}
+
+.mandi-comparison-loading span:nth-child(2) { width: 94%; }
+.mandi-comparison-loading span:nth-child(3) { width: 56%; }
+.mandi-comparison-loading p { margin: 0; color: #6B7280; font-size: 12px; line-height: 16px; }
+
+.mandi-cost-hint {
+  margin: 16px 0 8px;
+  color: #6B7280;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.mandi-comparison-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 16px 0;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+}
+
+.mandi-comparison-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  color: #1F2937;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.mandi-comparison-table th,
+.mandi-comparison-table td {
+  padding: 12px;
+  border-bottom: 1px solid #E5E7EB;
+  text-align: left;
+  vertical-align: top;
+}
+
+.mandi-comparison-table thead th {
+  background: #F9FAFB;
+  color: #4B5563;
+  font-weight: 600;
+}
+
+.mandi-comparison-table tbody th { min-width: 150px; font-weight: 600; }
+.mandi-comparison-table tbody tr:last-child > * { border-bottom: 0; }
+.mandi-comparison-table tr.is-highest { background: #F0FDF4; }
+.mandi-row-status { display: block; margin-top: 4px; color: #854D0E; font-size: 11px; line-height: 16px; font-weight: 600; }
+.mandi-best-return { display: block; margin-top: 4px; color: #166534; font-size: 11px; line-height: 16px; font-weight: 700; }
+
+.mandi-market-card {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+
+.mandi-market-card.is-highest {
+  border-color: #22C55E;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.12);
+}
+
+.mandi-market-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.mandi-market-card-heading p,
+.mandi-market-card-heading h4 { margin: 0; }
+.mandi-market-card-heading p { color: #6B7280; }
+.mandi-market-card-heading h4 { margin-top: 4px; color: #1F2937; overflow-wrap: anywhere; }
+
+.mandi-market-prices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.mandi-market-prices div { min-width: 0; }
+.mandi-market-prices dt { color: #6B7280; font-size: 12px; line-height: 16px; }
+.mandi-market-prices dd { margin: 4px 0 0; color: #1F2937; font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.mandi-market-source { grid-column: 1 / -1; }
+
+.mandi-cost-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #E5E7EB;
+}
+
+.mandi-cost-fields label { min-width: 0; display: grid; gap: 6px; }
+.mandi-cost-fields label span { color: #4B5563; font-size: 12px; line-height: 16px; }
+.mandi-cost-fields input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #D1D5DB;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #1F2937;
+  font: inherit;
+}
+
+.mandi-cost-fields input:focus-visible { outline: 3px solid #22C55E; outline-offset: 2px; }
+.mandi-cost-fields input[aria-invalid="true"] { border-color: #B91C1C; }
+.mandi-cost-validation { margin: 8px 0 0; color: #991B1B; font-size: 12px; line-height: 16px; }
+
+.mandi-net-return {
+  display: grid;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #F9FAFB;
+}
+
+.mandi-market-card.is-highest .mandi-net-return { background: #F0FDF4; }
+.mandi-net-return > span:first-child { color: #6B7280; font-size: 12px; line-height: 16px; }
+.mandi-net-return strong { color: #166534; font-size: 20px; line-height: 28px; }
+
+.mandi-calculation-note {
+  margin: 16px 0 0;
+  color: #6B7280;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.mandi-comparison-cards { display: none; }
+
+@media (max-width: 640px) {
+  .mandi-comparison { margin-top: 24px; padding-top: 20px; }
+  .mandi-comparison-table-wrap { display: none; }
+  .mandi-comparison-cards { display: block; }
+  .mandi-market-card { margin: 12px 0; padding: 12px; }
+  .mandi-cost-fields { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .mandi-cost-fields input { min-height: 48px; }
+  .mandi-comparison-header { align-items: flex-start; }
+  .mandi-status-badge { white-space: nowrap; }
+}
